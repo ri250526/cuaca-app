@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="CuacaKu — Web dan Aplikasi Web (PWA) prakiraan cuaca real-time, grafik 24 jam, prakiraan 7 hari, indeks UV, dan kualitas udara." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CuacaKu — Web &amp; Aplikasi Cuaca Real-Time</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-theme="clear-day">
+  <!-- Ambient Background Layers -->
+  <div class="sky-backdrop" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <canvas id="weather-particles" class="weather-particles"></canvas>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header / Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <img src="/icons/icon-192.svg" alt="" width="38" height="38" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-name">CuacaKu</span>
+            <span class="badge-pwa">WEB &amp; PWA</span>
+          </div>
+          <span class="brand-sub" data-i18n="brandSub">Prakiraan Cuaca Real-Time</span>
+        </div>
+      </div>
+
+      <!-- Search City -->
+      <div class="search-wrapper" id="search-wrapper">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input
+            type="search"
+            id="city-search"
+            class="search-input"
+            placeholder="Cari kota (mis. Jakarta, Bandung, Tokyo)..."
+            data-i18n-placeholder="searchPlaceholder"
+            autocomplete="off"
+            aria-label="Cari kota"
+            aria-expanded="false"
+            aria-controls="search-results"
+          />
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        </div>
+        <ul id="search-results" class="search-dropdown hidden" role="listbox" aria-label="Hasil pencarian kota"></ul>
+      </div>
+
+      <!-- Topbar Actions -->
+      <div class="topbar-actions">
+        <button id="btn-locate" class="btn-glass" type="button" title="Gunakan lokasi GPS saat ini">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+            <circle cx="12" cy="12" r="5"/>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+          </svg>
+          <span class="btn-label" data-i18n="myLocation">Lokasi Saya</span>
+        </button>
+
+        <div class="segmented" role="group" aria-label="Satuan suhu">
+          <button id="unit-c" class="seg-btn active" type="button" data-unit="c">°C</button>
+          <button id="unit-f" class="seg-btn" type="button" data-unit="f">°F</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Bahasa">
+          <button id="lang-id" class="seg-btn active" type="button" data-lang="id">ID</button>
+          <button id="lang-en" class="seg-btn" type="button" data-lang="en">EN</button>
+        </div>
+
+        <button id="btn-install-pwa" class="btn-primary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <span data-i18n="installApp">Pasang App</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Saved / Quick Cities Bar -->
+    <section class="saved-cities-bar" aria-label="Kota tersimpan">
+      <div class="saved-cities-label" data-i18n="savedCities">Kota Favorit:</div>
+      <div id="saved-cities-list" class="saved-cities-list"></div>
+    </section>
+
+    <!-- Status / Alert Banner -->
+    <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard" id="dashboard">
+      <!-- Left / Primary Column -->
+      <div class="col-primary">
+        <!-- Hero Weather Card -->
+        <section class="card hero-card" aria-label="Cuaca saat ini">
+          <div class="hero-top">
+            <div>
+              <div class="location-heading">
+                <h1 id="city-name" class="city-title">Memuat...</h1>
+                <button id="btn-favorite" class="icon-btn" type="button" aria-label="Simpan kota ke favorit" title="Simpan ke favorit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m12 3 2.9 5.88 6.49.94-4.7 4.58 1.11 6.46L12 17.8l-5.8 3.06 1.11-6.46-4.7-4.58 6.49-.94L12 3z"/>
+                  </svg>
+                </button>
+              </div>
+              <p id="city-region" class="city-subtitle">—</p>
+              <p id="local-time" class="local-time">—</p>
+            </div>
+            <div class="hero-meta-actions">
+              <span id="connection-pill" class="pill-status online">
+                <span class="dot"></span>
+                <span id="connection-text">Live</span>
+              </span>
+              <button id="btn-refresh" class="icon-btn" type="button" aria-label="Perbarui data cuaca" title="Perbarui data">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                  <path d="M21 3v6h-6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-main">
+            <div class="hero-temp-block">
+              <div id="hero-icon" class="hero-icon" aria-hidden="true"></div>
+              <div class="temp-display">
+                <div class="temp-value-row">
+                  <span id="current-temp" class="current-temp">--°</span>
+                </div>
+                <p id="current-condition" class="current-condition">Memuat cuaca...</p>
+                <div class="temp-sub-row">
+                  <span id="feels-like">Terasa seperti --°</span>
+                  <span class="sep">•</span>
+                  <span id="temp-high-low">T: --° / R: --°</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-quick-stats">
+              <div class="quick-stat">
+                <span class="qs-label" data-i18n="humidity">Kelembapan</span>
+                <span id="qs-humidity" class="qs-value">--%</span>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label" data-i18n="wind">Angin</span>
+                <span id="qs-wind" class="qs-value">-- km/j</span>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label" data-i18n="rainChance">Peluang Hujan</span>
+                <span id="qs-precip" class="qs-value">--%</span>
+              </div>
+              <div class="quick-stat">
+                <span class="qs-label" data-i18n="uvIndex">Indeks UV</span>
+                <span id="qs-uv" class="qs-value">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Smart Contextual Tip -->
+          <div class="weather-advice" id="weather-advice">
+            <span class="advice-badge" data-i18n="tipLabel">Rekomendasi</span>
+            <p id="advice-text" class="advice-text">Mengambil data atmosfer terbaru...</p>
+          </div>
+        </section>
+
+        <!-- 24-Hour Hourly Forecast + Interactive SVG Chart -->
+        <section class="card hourly-card" aria-label="Prakiraan per jam">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="hourlyTitle">Prakiraan 24 Jam</h2>
+              <p class="card-subtitle" data-i18n="hourlySub">Geser atau arahkan kursor pada grafik untuk detail tiap jam</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Mode grafik per jam">
+              <button id="chart-mode-temp" class="seg-btn active" type="button" data-mode="temp" data-i18n="temperature">Suhu</button>
+              <button id="chart-mode-rain" class="seg-btn" type="button" data-mode="rain" data-i18n="rain">Hujan</button>
+            </div>
+          </div>
+
+          <div class="chart-container" id="hourly-chart-wrap">
+            <svg id="hourly-chart" class="hourly-chart" viewBox="0 0 800 200" preserveAspectRatio="none" role="img" aria-label="Grafik prakiraan cuaca 24 jam"></svg>
+            <div id="chart-tooltip" class="chart-tooltip hidden" role="status"></div>
+          </div>
+
+          <div id="hourly-strip" class="hourly-strip" aria-label="Kartu cuaca per jam"></div>
+        </section>
+
+        <!-- Detailed Atmospheric Telemetry Bento -->
+        <section class="metrics-grid" aria-label="Detail atmosfer">
+          <!-- Air Quality Card -->
+          <article class="card metric-card">
+            <div class="metric-header">
+              <span class="metric-title" data-i18n="airQuality">Kualitas Udara (AQI)</span>
+              <span id="aqi-badge" class="status-chip">—</span>
+            </div>
+            <div class="metric-main-row">
+              <span id="aqi-value" class="metric-big">--</span>
+              <span class="metric-unit">US AQI</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="aqi-bar" class="progress-fill aqi-gradient" style="width: 0%"></div>
+            </div>
+            <div class="metric-footer-grid">
+              <div><span class="mf-label">PM2.5</span><strong id="pm25-val">--</strong></div>
+              <div><span class="mf-label">PM10</span><strong id="pm10-val">--</strong></div>
+              <div><span class="mf-label">O₃</span><strong id="o3-val">--</strong></div>
+            </div>
+          </article>
+
+          <!-- Wind & Compass Card -->
+          <article class="card metric-card">
+            <div class="metric-header">
+              <span class="metric-title" data-i18n="windDetail">Angin &amp; Arah</span>
+              <span id="wind-dir-label" class="status-chip">--</span>
+            </div>
+            <div class="wind-body">
+              <div class="compass" aria-hidden="true">
+                <span class="c-dir c-n">U</span>
+                <span class="c-dir c-e">T</span>
+                <span class="c-dir c-s">S</span>
+                <span class="c-dir c-w">B</span>
+                <div id="compass-needle" class="compass-needle">
+                  <div class="needle-head"></div>
+                </div>
+                <div class="compass-center"></div>
+              </div>
+              <div class="wind-stats">
+                <div>
+                  <span class="mf-label" data-i18n="speed">Kecepatan</span>
+                  <div id="wind-speed-val" class="metric-med">--</div>
+                </div>
+                <div>
+                  <span class="mf-label" data-i18n="gusts">Hembusan</span>
+                  <div id="wind-gust-val" class="metric-sm">--</div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- UV Index & Visibility Card -->
+          <article class="card metric-card">
+            <div class="metric-header">
+              <span class="metric-title" data-i18n="uvTitle">Indeks UV &amp; Jarak Pandang</span>
+              <span id="uv-badge" class="status-chip">--</span>
+            </div>
+            <div class="metric-main-row">
+              <span id="uv-value" class="metric-big">--</span>
+              <span id="uv-desc" class="metric-unit">—</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="uv-bar" class="progress-fill uv-gradient" style="width: 0%"></div>
+            </div>
+            <div class="metric-footer-grid two-col">
+              <div>
+                <span class="mf-label" data-i18n="visibility">Jarak Pandang</span>
+                <strong id="visibility-val">-- km</strong>
+              </div>
+              <div>
+                <span class="mf-label" data-i18n="cloudCover">Tutupan Awan</span>
+                <strong id="cloud-val">--%</strong>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sun Cycle & Pressure Card -->
+          <article class="card metric-card">
+            <div class="metric-header">
+              <span class="metric-title" data-i18n="sunPressure">Matahari &amp; Tekanan</span>
+              <span id="pressure-val" class="status-chip">---- hPa</span>
+            </div>
+            <div class="sun-arc-wrap">
+              <svg viewBox="0 0 220 116" class="sun-arc-svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sunArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f59e0b" />
+                    <stop offset="50%" stop-color="#fde047" />
+                    <stop offset="100%" stop-color="#fb7185" />
+                  </linearGradient>
+                </defs>
+                <path d="M 20 100 A 90 90 0 0 1 200 100" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6" stroke-linecap="round"/>
+                <path id="sun-arc-progress" d="M 20 100 A 90 90 0 0 1 200 100" fill="none" stroke="url(#sunArcGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283"/>
+                <line x1="10" y1="100" x2="210" y2="100" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="4 4"/>
+                <circle id="sun-marker" cx="20" cy="100" r="7" fill="#fde047" stroke="#ffffff" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="metric-footer-grid two-col">
+              <div>
+                <span class="mf-label" data-i18n="sunrise">Terbit</span>
+                <strong id="sunrise-val">--:--</strong>
+              </div>
+              <div>
+                <span class="mf-label" data-i18n="sunset">Terbenam</span>
+                <strong id="sunset-val">--:--</strong>
+              </div>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- Right / Secondary Column: 7-Day Forecast + Saved Cities Overview -->
+      <aside class="col-secondary">
+        <section class="card daily-card" aria-label="Prakiraan 7 hari">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="dailyTitle">Prakiraan 7 Hari</h2>
+              <p class="card-subtitle" data-i18n="dailySub">Klik hari untuk melihat detail</p>
+            </div>
+          </div>
+          <div id="daily-list" class="daily-list"></div>
+        </section>
+
+        <!-- PWA Info Card -->
+        <section class="card pwa-card" aria-label="Informasi Aplikasi Web">
+          <div class="pwa-card-row">
+            <div class="pwa-icon-box">
+              <img src="/icons/icon-192.svg" alt="" width="44" height="44" />
+            </div>
+            <div>
+              <h3 class="pwa-title" data-i18n="pwaTitle">Akses Lebih Cepat sebagai Aplikasi</h3>
+              <p class="pwa-desc" data-i18n="pwaDesc">CuacaKu mendukung Progressive Web App (PWA) dengan cache offline agar tetap bisa dibuka kapan saja.</p>
+            </div>
+          </div>
+          <div class="pwa-actions">
+            <button id="btn-open-install-guide" class="btn-glass full" type="button" data-i18n="pwaGuideBtn">Cara Pasang di HP &amp; Desktop</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>
+        <span data-i18n="dataSource">Sumber data real-time:</span>
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo Weather &amp; Air Quality API</a>
+      </p>
+      <p id="last-updated" class="last-updated">—</p>
+    </footer>
+  </div>
+
+  <!-- Install Guide Modal -->
+  <dialog id="install-modal" class="modal" aria-labelledby="install-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="install-modal-title" data-i18n="installModalTitle">Pasang Aplikasi CuacaKu (PWA)</h2>
+        <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <p data-i18n="installModalIntro">Anda dapat memasang CuacaKu sebagai aplikasi mandiri di perangkat Anda tanpa perlu mengunduh dari toko aplikasi:</p>
+        <ul class="install-steps">
+          <li><strong>Chrome / Edge (Desktop):</strong> <span data-i18n="installDesktop">Klik ikon "Install" di kanan bilah alamat browser, atau klik tombol "Pasang App" di atas bila tersedia.</span></li>
+          <li><strong>Android (Chrome):</strong> <span data-i18n="installAndroid">Buka menu browser (⋮) lalu pilih "Tambahkan ke Layar Utama" atau "Install App".</span></li>
+          <li><strong>iPhone / iPad (Safari):</strong> <span data-i18n="installIos">Ketuk tombol Bagikan (Share), lalu pilih "Tambah ke Layar Utama" (Add to Home Screen).</span></li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-modal-ok" class="btn-primary" type="button" data-i18n="gotIt">Mengerti</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

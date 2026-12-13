@@ -1,0 +1,9 @@
+{
+  "name": "cuaca-nusantara-pwa",
+  "version": "1.0.0",
+  "description": "Web dan Aplikasi Web (PWA) Prakiraan Cuaca Real-Time",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

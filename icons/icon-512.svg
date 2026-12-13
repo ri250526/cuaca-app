@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg512" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="55%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="sun512" x1="150" y1="96" x2="298" y2="245" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="cloud512" x1="128" y1="208" x2="395" y2="373" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg512)"/>
+  <circle cx="224" cy="181" r="74" fill="url(#sun512)"/>
+  <path d="M165 368h192c38.29 0 69-30.71 69-69 0-36.05-27.55-65.68-62.77-69.01C352.75 186.45 313.6 155 266.67 155c-53.01 0-96.59 40.72-100.96 92.59C132.48 252.67 107 281.2 107 316c0 28.72 25.95 52 58 52Z" fill="url(#cloud512)"/>
+</svg>
